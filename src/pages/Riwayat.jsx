@@ -234,7 +234,7 @@ export default function Riwayat({ transactions, fetchData }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse whitespace-nowrap print:whitespace-normal print:text-[10px]">
-              <thead className="bg-gray-50 text-gray-400 text-[10px] uppercase font-bold">
+              <thead className="bg-gray-50 text-gray-800 text-[10px] uppercase font-bold">
                 <tr>
                   <th className="p-4 border-b">Waktu</th>
                   <th className="p-4 border-b">Produk</th>
@@ -276,7 +276,7 @@ export default function Riwayat({ transactions, fetchData }) {
                       +{formatRupiah(t.laba)}
                     </td>
                     {/* TAMBAHAN: Data Keterangan */}
-                    <td className="p-4 text-sm text-gray-500 max-w-[150px] truncate">
+                    <td className="p-4 text-sm text-gray-600 max-w-[150px] truncate">
                       {t.keterangan || "-"}
                     </td>
                     <td className="p-4 text-center print-hidden">
