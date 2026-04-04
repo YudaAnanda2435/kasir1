@@ -50,7 +50,6 @@ export default function Riwayat({ transactions, fetchData }) {
     (sum, t) => sum + (Number(t.laba) || 0),
     0,
   );
-  // TAMBAHAN: Menghitung total Quantity (Jumlah Barang)
   const totalQty = filteredTransactions.reduce(
     (sum, t) => sum + (Number(t.jumlah) || 0),
     0,
@@ -71,10 +70,18 @@ export default function Riwayat({ transactions, fetchData }) {
     if (filteredTransactions.length === 0)
       return alert("Tidak ada data untuk diunduh.");
 
-    const headers = ["Waktu", "Nama Produk", "Qty", "Total Harga", "Laba"];
+    // Header CSV disesuaikan dengan penambahan Keterangan
+    const headers = [
+      "Waktu",
+      "Nama Produk",
+      "Qty",
+      "Total Harga",
+      "Laba",
+      "Keterangan",
+    ];
     const csvData = filteredTransactions.map((t) => {
       const waktu = new Date(t.tanggal).toLocaleString("id-ID");
-      return `"${waktu}","${t.nama_produk}","${t.jumlah}","${t.total_harga}","${t.laba}"`;
+      return `"${waktu}","${t.nama_produk}","${t.jumlah}","${t.total_harga}","${t.laba}","${t.keterangan || "-"}"`;
     });
 
     const csvContent = [headers.join(","), ...csvData].join("\n");
@@ -108,7 +115,6 @@ export default function Riwayat({ transactions, fetchData }) {
 
   return (
     <>
-      {/* CSS Khusus untuk Mode Cetak/PDF */}
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -213,12 +219,10 @@ export default function Riwayat({ transactions, fetchData }) {
           </div>
         </div>
 
-        {/* Area Khusus Cetak */}
         <div
           id="laporan-cetak"
           className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
         >
-          {/* Header Laporan Khusus Cetak (Tersembunyi di layar normal) */}
           <div className="hidden print:block p-6 border-b border-gray-200 mb-4">
             <h1 className="text-2xl font-black text-gray-800 text-center">
               LAPORAN PENJUALAN KONTER
@@ -239,6 +243,8 @@ export default function Riwayat({ transactions, fetchData }) {
                   <th className="p-4 border-b text-right text-green-600">
                     Laba
                   </th>
+                  {/* TAMBAHAN: Kolom Keterangan */}
+                  <th className="p-4 border-b">Keterangan</th>
                   <th className="p-4 border-b text-center print-hidden">
                     Aksi
                   </th>
@@ -269,6 +275,10 @@ export default function Riwayat({ transactions, fetchData }) {
                     <td className="p-4 text-right font-bold text-sm text-green-600">
                       +{formatRupiah(t.laba)}
                     </td>
+                    {/* TAMBAHAN: Data Keterangan */}
+                    <td className="p-4 text-sm text-gray-500 max-w-[150px] truncate">
+                      {t.keterangan || "-"}
+                    </td>
                     <td className="p-4 text-center print-hidden">
                       <button
                         onClick={() => handleDelete(t.id)}
@@ -283,7 +293,7 @@ export default function Riwayat({ transactions, fetchData }) {
                 {filteredTransactions.length === 0 && (
                   <tr>
                     <td
-                      colSpan="6"
+                      colSpan="7"
                       className="p-10 text-center text-gray-400 font-medium"
                     >
                       Tidak ada transaksi pada rentang tanggal ini.
@@ -292,7 +302,6 @@ export default function Riwayat({ transactions, fetchData }) {
                 )}
               </tbody>
 
-              {/* TAMBAHAN: Footer Tabel untuk Baris Jumlah Total */}
               {filteredTransactions.length > 0 && (
                 <tfoot className="bg-blue-50/50 border-t-2 border-gray-200">
                   <tr>
@@ -311,14 +320,14 @@ export default function Riwayat({ transactions, fetchData }) {
                     <td className="p-4 text-right font-black text-sm text-green-700">
                       +{formatRupiah(totalLaba)}
                     </td>
-                    <td className="p-4 print-hidden"></td>
+                    {/* TAMBAHAN: Kolom kosong untuk mengimbangi kolom Keterangan dan Aksi di footer */}
+                    <td className="p-4 print-hidden" colSpan="2"></td>
                   </tr>
                 </tfoot>
               )}
             </table>
           </div>
 
-          {/* Ringkasan Total Khusus Cetak (Tersembunyi di layar normal) */}
           <div className="hidden print:flex justify-end gap-10 p-6 mt-4 border-t border-gray-200">
             <div className="text-right">
               <p className="text-sm text-gray-500 font-bold uppercase mb-1">

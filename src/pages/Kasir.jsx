@@ -81,6 +81,7 @@ export default function Kasir({ products, fetchProducts }) {
       jumlah: jumlah,
       total_harga: totalHarga,
       laba: labaSatuan * jumlah,
+      keterangan: product.keterangan || "-",
     };
 
     const res = await api.checkout(dataTransaksi);
@@ -117,6 +118,7 @@ export default function Kasir({ products, fetchProducts }) {
       jumlah: jumlah,
       total_harga: 0,
       laba: -kerugianModal,
+      keterangan: product.keterangan || "-",
     };
 
     const res = await api.checkout(dataKerusakan);

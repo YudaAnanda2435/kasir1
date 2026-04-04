@@ -33,13 +33,15 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
             <th className="p-4 font-semibold">Harga Modal</th>
             <th className="p-4 font-semibold">Harga Jual</th>
             <th className="p-4 font-semibold">Keuntungan</th>
+            {/* TAMBAHAN: Judul Kolom Keterangan */}
+            <th className="p-4 font-semibold">Keterangan</th>
             <th className="p-4 font-semibold text-center">Aksi</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
           {products.length === 0 ? (
             <tr>
-              <td colSpan="7" className="p-8 text-center text-gray-500">
+              <td colSpan="8" className="p-8 text-center text-gray-500">
                 Tidak ada produk ditemukan.
               </td>
             </tr>
@@ -78,6 +80,10 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
                     item.keuntungan ||
                       calculateProfit(item.harga_jual, item.harga_beli),
                   )}
+                </td>
+                {/* TAMBAHAN: Sel Isi Keterangan */}
+                <td className="p-4 text-sm text-gray-500 max-w-[200px] truncate">
+                  {item.keterangan || "-"}
                 </td>
                 <td className="p-4 text-center">
                   <div className="flex justify-center gap-2">
@@ -410,7 +416,7 @@ export default function Products({
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
-            className="w-full px-3 py-2.5! border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-gray-600 transition-all cursor-pointer"
+            className="w-full px-3 py-3! border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-gray-600 transition-all cursor-pointer"
           >
             <option value="">Semua Kategori Sparepart</option>
             <option value="LCD">LCD / Touchscreen</option>
