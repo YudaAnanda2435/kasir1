@@ -338,7 +338,7 @@ export default function Products({
       const newId = new Date().getTime().toString();
       const newData = { ...data, id: newId };
       const previousProducts = [...products];
-      setProducts([...products, newData]);
+      setProducts([...newData, products]);
 
       const res = await api.addProduct(newData);
       if (res && res.status === "error") {
