@@ -233,7 +233,7 @@ export default function Riwayat({ transactions, fetchData }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse whitespace-nowrap">
+            <table className="w-full text-left border-collapse whitespace-nowrap print:whitespace-normal print:text-[10px]">
               <thead className="bg-gray-50 text-gray-400 text-[10px] uppercase font-bold">
                 <tr>
                   <th className="p-4 border-b">Waktu</th>
