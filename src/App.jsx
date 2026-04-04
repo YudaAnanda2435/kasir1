@@ -48,7 +48,7 @@ export default function App() {
         api.getProducts(),
         api.getTransactions(),
       ]);
-      setProducts(prodData || []);
+      setProducts(prodData ? [...prodData].reverse() : []);
       setTransactions(transData || []);
     } catch (error) {
       console.error("Gagal sinkronisasi data:", error);
