@@ -1,1 +1,16 @@
-@import "tailwindcss"
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Helvetica", sans-serif;
+  src: url("./assets/Helvetica.ttf") format("truetype");
+}
+
+@theme {
+  --font-helvetica: "Helvetica";
+}
+
+@layer components{
+  html{
+    @apply font-helvetica;
+  }
+}

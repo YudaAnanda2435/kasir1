@@ -6,8 +6,8 @@ import {
   TrendingUp,
   AlertTriangle,
   Briefcase,
-  Calendar,
   Layers,
+  Calendar,
 } from "lucide-react";
 
 const formatRupiah = (angka) => {
@@ -32,31 +32,24 @@ const DashboardCard = ({ title, value, icon, colorClass, subtitle }) => (
 );
 
 const Dashboard = ({ products = [], transactions = [] }) => {
-  const [filterRange, setFilterRange] = useState("today"); // Default: Hari Ini
+  const hariIni = new Date().toISOString().split("T")[0];
+  const [startDate, setStartDate] = useState(hariIni);
+  const [endDate, setEndDate] = useState(hariIni);
+  const [isDateOpen, setIsDateOpen] = useState(false);
 
-  // Logika Filter Transaksi berdasarkan Waktu
   const filteredTransactions = useMemo(() => {
-    const sekarang = new Date();
-    const mulaiHariIni = new Date(
-      sekarang.getFullYear(),
-      sekarang.getMonth(),
-      sekarang.getDate(),
-    ).getTime();
+    if (!startDate || !endDate) return transactions;
+
+    const startWaktu = new Date(startDate).setHours(0, 0, 0, 0);
+    const endWaktu = new Date(endDate).setHours(23, 59, 59, 999);
 
     return transactions.filter((t) => {
       const tglTrans = new Date(t.tanggal).getTime();
-      if (filterRange === "today") return tglTrans >= mulaiHariIni;
-      if (filterRange === "7days")
-        return tglTrans >= mulaiHariIni - 7 * 24 * 60 * 60 * 1000;
-      if (filterRange === "30days")
-        return tglTrans >= mulaiHariIni - 30 * 24 * 60 * 60 * 1000;
-      return true; // "all"
+      return tglTrans >= startWaktu && tglTrans <= endWaktu;
     });
-  }, [transactions, filterRange]);
+  }, [transactions, startDate, endDate]);
 
-  // Kalkulasi Statistik
   const stats = useMemo(() => {
-    // Data Inventaris (Statis/Semua)
     const totalJenis = products.length;
     const totalStokGudang = products.reduce(
       (sum, p) => sum + (Number(p.stok) || 0),
@@ -67,7 +60,6 @@ const Dashboard = ({ products = [], transactions = [] }) => {
       0,
     );
 
-    // Data Penjualan (Tergantung Filter)
     const unitTerjual = filteredTransactions.reduce(
       (sum, t) => sum + (Number(t.jumlah) || 0),
       0,
@@ -91,11 +83,21 @@ const Dashboard = ({ products = [], transactions = [] }) => {
     };
   }, [products, filteredTransactions]);
 
-  const stokKritis = products.filter((p) => (Number(p.stok) || 0) < 3);
+  const stokKritis = products.filter((p) => (Number(p.stok) || 0) < 6);
+
+  const formatDateLabel = (dateString) => {
+    if (!dateString) return "";
+    const [year, month, day] = dateString.split("-");
+    return `${day}/${month}/${year}`;
+  };
+
+  const periodeLabel =
+    startDate === endDate
+      ? formatDateLabel(startDate)
+      : `${formatDateLabel(startDate)} - ${formatDateLabel(endDate)}`;
 
   return (
-    <div className="space-y-8">
-      {/* Header & Filter */}
+    <div className="space-y-4 md:space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -106,48 +108,91 @@ const Dashboard = ({ products = [], transactions = [] }) => {
           </p>
         </div>
 
-        <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1.5 shadow-sm">
-          <Calendar size={16} className="ml-2 text-gray-400" />
-          <select
-            value={filterRange}
-            onChange={(e) => setFilterRange(e.target.value)}
-            className="bg-transparent px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none cursor-pointer"
+        {/* Tampilan 1 Tombol Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setIsDateOpen(!isDateOpen)}
+            className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm hover:border-blue-500 hover:text-blue-600 transition-all text-sm font-bold text-gray-700 w-full md:w-auto justify-center"
           >
-            <option value="today">Hari Ini</option>
-            <option value="7days">7 Hari Terakhir</option>
-            <option value="30days">30 Hari Terakhir</option>
-            <option value="all">Semua Waktu</option>
-          </select>
+            <Calendar
+              size={18}
+              className={isDateOpen ? "text-blue-500" : "text-gray-400"}
+            />
+            {periodeLabel}
+          </button>
+
+          {/* Panel Melayang (Popover) */}
+          {isDateOpen && (
+            <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-gray-200 rounded-2xl shadow-xl p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <h3 className="font-bold text-gray-800">
+                    Pilih Rentang Waktu
+                  </h3>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
+                      Tanggal Mulai
+                    </label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-gray-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5">
+                      Tanggal Selesai
+                    </label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-gray-700"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setIsDateOpen(false)}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-xl transition-colors mt-2"
+                >
+                  Terapkan Filter
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Baris 1: Kinerja Keuangan (Hasil Jualan) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         <DashboardCard
-          title={`Laba Bersih (${filterRange})`}
+          title="Laba Bersih"
           value={formatRupiah(stats.labaBersih)}
           icon={<TrendingUp size={24} className="text-green-600" />}
           colorClass="bg-green-100"
-          subtitle="Keuntungan bersih yang diterima"
+          subtitle={`Periode: ${periodeLabel}`}
         />
         <DashboardCard
-          title={`Total Omzet (${filterRange})`}
+          title="Total Omzet"
           value={formatRupiah(stats.omzetTotal)}
           icon={<DollarSign size={24} className="text-blue-600" />}
           colorClass="bg-blue-100"
-          subtitle="Total uang masuk dari kasir"
+          subtitle={`Periode: ${periodeLabel}`}
         />
         <DashboardCard
-          title={`Produk Terjual (${filterRange})`}
+          title="Produk Terjual"
           value={`${stats.unitTerjual} Unit`}
           icon={<ShoppingCart size={24} className="text-orange-600" />}
           colorClass="bg-orange-100"
-          subtitle="Jumlah item keluar dari toko"
+          subtitle={`Periode: ${periodeLabel}`}
         />
       </div>
 
-      {/* Baris 2: Status Inventaris (Kesehatan Stok) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         <DashboardCard
           title="Nilai Aset Modal"
           value={formatRupiah(stats.modalMengendap)}
@@ -171,7 +216,6 @@ const Dashboard = ({ products = [], transactions = [] }) => {
         />
       </div>
 
-      {/* Peringatan Stok Kritis */}
       {stokKritis.length > 0 && (
         <div className="bg-red-50 border border-red-100 p-6 rounded-2xl shadow-sm">
           <div className="flex items-center space-x-2 text-red-700 font-bold mb-5">

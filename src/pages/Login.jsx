@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { Lock, User, LogIn } from "lucide-react";
+import { Lock, User, LogIn, CheckCircle2 } from "lucide-react";
 import * as api from "../services/api";
+
+// Impor modul Swiper React
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Pagination, Autoplay } from "swiper/modules";
+
+// Impor gaya dasar Swiper
+import "swiper/css";
+import "swiper/css/pagination";
 
 export default function Login({ onLoginSuccess }) {
   const [formData, setFormData] = useState({ username: "", password: "" });
@@ -26,85 +34,194 @@ export default function Login({ onLoginSuccess }) {
     setLoading(false);
   };
 
+  const sliderContent = [
+    {
+      title: "Kendalikan Konter Anda!",
+      desc: "Pencatatan otomatis, anti ribet. Laba bersih dan omzet harian langsung terlihat di layar Anda.",
+      img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop",
+    },
+    {
+      title: "Stok Selalu Akurat",
+      desc: "Lacak ketersediaan LCD, baterai, dan suku cadang lainnya. Sistem memberi peringatan saat stok menipis.",
+      img: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2070&auto=format&fit=crop",
+    },
+    {
+      title: "Keamanan Data Terjamin",
+      desc: "Riwayat penjualan dan modal tersimpan aman di server awan. Akses laporan dari mana saja, kapan saja.",
+      img: "https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=1470&auto=format&fit=crop",
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8">
-        <div className="text-center mb-8">
-          <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Lock className="text-blue-600" size={32} />
-          </div>
-          <h1 className="text-2xl font-black text-gray-800">
-            Sistem POS Konter
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Silakan masuk ke akun Anda
-          </p>
+    <>
+      {/* CSS Khusus untuk Kustomisasi Swiper Pagination */}
+      <style>{`
+        /* Menyejajarkan posisi container bullet ke kiri bawah teks */
+        .swiper-pagination {
+          text-align: center !important;
+         
+          bottom: 2.5rem !important;
+        }
+        @media (min-width: 768px) {
+          .swiper-pagination {
+            bottom: 4.5rem !important;
+          }
+        }
+
+        /* Gaya bullet dasar (tidak aktif) */
+        .swiper-pagination-bullet {
+          width: 8px !important;
+          height: 8px !important;
+          background-color: rgba(255, 255, 255, 0.4) !important;
+          border-radius: 9999px;
+          opacity: 1 !important;
+          margin: 0 4px !important;
+          /* Transisi animasi saat berpindah */
+          transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; 
+        }
+
+        /* Gaya bullet aktif (bentuk pil panjang) */
+        .swiper-pagination-bullet-active {
+          width: 32px !important; 
+          background-color: #ffffff !important;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+      `}</style>
+
+      <div className="min-h-screen relative flex flex-col md:flex-row-reverse bg-slate-900 overflow-hidden">
+        {/* Sisi Kanan (Desktop) / Atas (Mobile): Slider Area */}
+        <div className="w-full md:w-1/2 h-72 md:h-screen relative bg-blue-900">
+          <Swiper
+            modules={[Pagination, Autoplay]}
+            pagination={{ clickable: true }}
+            autoplay={{ delay: 5000, disableOnInteraction: false }}
+            loop={true}
+            speed={800} // Transisi geser gambar dibuat lebih halus
+            className="w-full h-full"
+          >
+            {sliderContent.map((slide, index) => (
+              <SwiperSlide key={index}>
+                <div className="relative w-full h-full flex items-center justify-center">
+                  <img
+                    src={slide.img}
+                    alt={slide.title}
+                    className="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-overlay"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
+
+                  <div className="relative z-10 p-8 md:p-16 flex flex-col items-start justify-center h-full w-full  mx-auto pb-16 md:pb-24">
+                    <div className="flex items-center gap-2 bg-blue-600/30 backdrop-blur-md px-3 py-1.5 rounded-full mb-4 border border-blue-400/30">
+                      <CheckCircle2 size={14} className="text-blue-300" />
+                      <span className="text-xs font-bold text-blue-100 tracking-wider uppercase">
+                        Sistem POS Terpadu
+                      </span>
+                    </div>
+                    <h2 className="text-2xl md:text-4xl font-black text-white mb-3 leading-tight">
+                      {slide.title}
+                    </h2>
+                    <p className="text-sm md:text-base text-blue-100 font-medium leading-relaxed opacity-90">
+                      {slide.desc}
+                    </p>
+                  </div>
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
         </div>
 
-        {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-4 text-center font-semibold">
-            {error}
-          </div>
-        )}
+        {/* Sisi Kiri (Desktop) / Bawah (Mobile): Form Login */}
+        <div className="w-full md:w-1/2 flex items-center justify-center px-6 md:p-12 min-h-[calc(100vh-18rem)] md:min-h-screen relative">
+          <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
-              Username
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                className="w-full p-3 pl-10 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Masukkan username"
-                required
-              />
-              <User
-                className="absolute left-3 top-3.5 text-gray-400"
-                size={18}
-              />
+          {/* Diperbaiki: max-w-360 menjadi max-w-md agar form tidak kepanjangan */}
+          <div className="w-full bg-white rounded-3xl h-full shadow-2xl p-6 md:p-10 relative z-10 border border-slate-100">
+            <div className="text-center mb-6 md:mb-10">
+              <div className="bg-gradient-to-br from-blue-500 to-blue-700 p-4 w-fit rounded-2xl shadow-lg shadow-blue-500/30 flex items-center justify-center mx-auto mb-3 md:mb-5 transform rotate-3 hover:rotate-6 transition-transform">
+                <Lock className="text-white" />
+              </div>
+              <h1 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight">
+                Akses Masuk
+              </h1>
+              <p className="text-sm text-slate-500 mt-2 font-medium">
+                Sistem Manajemen Stok & Kasir Konter
+              </p>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full p-3 pl-10 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Masukkan password"
-                required
-              />
-              <Lock
-                className="absolute left-3 top-3.5 text-gray-400"
-                size={18}
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all disabled:bg-gray-400"
-          >
-            {loading ? (
-              "Memeriksa Data..."
-            ) : (
-              <>
-                <LogIn size={20} /> Masuk
-              </>
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 p-3 md:p-3.5 rounded-xl text-sm mb-6 text-center font-bold flex items-center justify-center gap-2 animate-in fade-in zoom-in duration-200">
+                <span className="bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">
+                  !
+                </span>
+                {error}
+              </div>
             )}
-          </button>
-        </form>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">
+                  Username
+                </label>
+                <div className="relative flex flex-row items-center group">
+                  <input
+                    type="text"
+                    name="username"
+                    value={formData.username}
+                    onChange={handleChange}
+                    // PERBAIKAN: text-[14px] diubah ke text-[16px] untuk mencegah auto-zoom di HP
+                    className="w-full text-[16px] p-3 md:p-3.5 pl-10 md:pl-12 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-slate-800 font-medium"
+                    placeholder="Ketik username Anda"
+                    required
+                  />
+                  <User
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors"
+                    size={18}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">
+                  Password
+                </label>
+                <div className="relative group">
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    // PERBAIKAN: text-[14px] diubah ke text-[16px] untuk mencegah auto-zoom di HP
+                    className="w-full text-[16px] p-3 md:p-3.5 pl-10 md:pl-12 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-slate-800 font-medium"
+                    placeholder="Ketik kata sandi"
+                    required
+                  />
+                  <Lock
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors"
+                    size={18}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                // Teks pada button tidak memicu zoom, jadi text-[14px] dipertahankan sesuai gaya asli Anda
+                className="w-full bg-blue-600 text-[14px] md:text-[16px] hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-600/30 disabled:bg-slate-300 disabled:shadow-none hover:-translate-y-0.5 active:translate-y-0"
+              >
+                {loading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span>Memeriksa Akses...</span>
+                  </div>
+                ) : (
+                  <>
+                    <LogIn size={20} /> Masuk ke Dashboard
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

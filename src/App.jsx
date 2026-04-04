@@ -6,25 +6,40 @@ import {
   Database,
   Receipt,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
 import Kasir from "./pages/Kasir";
 import Riwayat from "./pages/Riwayat";
-import Login from "./pages/Login"; // Impor komponen Login
+import Login from "./pages/Login";
 import * as api from "./services/api";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("dashboard");
+  // Ambil data sesi dari localStorage sebagai nilai awal state
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    () => localStorage.getItem("isLoggedIn") === "true",
+  );
+  const [userRole, setUserRole] = useState(
+    () => localStorage.getItem("userRole") || "",
+  );
+  const [userName, setUserName] = useState(
+    () => localStorage.getItem("userName") || "",
+  );
+
+  // Atur tab otomatis saat pertama kali dimuat berdasarkan peran
+  const [activeTab, setActiveTab] = useState(() =>
+    localStorage.getItem("userRole") === "admin" ? "dashboard" : "kasir",
+  );
+
   const [products, setProducts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // State Otentikasi
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userRole, setUserRole] = useState("");
-  const [userName, setUserName] = useState("");
+  // State untuk mengontrol hamburger menu di layar mobile
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -52,8 +67,14 @@ export default function App() {
     setUserRole(role);
     setUserName(name);
     setIsLoggedIn(true);
-    // Atur tab awal berdasarkan peran
-    setActiveTab(role === "admin" ? "dashboard" : "kasir");
+
+    const initialTab = role === "admin" ? "dashboard" : "kasir";
+    setActiveTab(initialTab);
+
+    // Simpan data login ke memori browser
+    localStorage.setItem("isLoggedIn", "true");
+    localStorage.setItem("userRole", role);
+    localStorage.setItem("userName", name);
   };
 
   const handleLogout = () => {
@@ -62,17 +83,57 @@ export default function App() {
     setUserName("");
     setProducts([]);
     setTransactions([]);
+
+    // Hapus data login dari memori browser saat keluar
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("userRole");
+    localStorage.removeItem("userName");
   };
 
-  // Tampilkan Halaman Login jika belum masuk
+  // Fungsi khusus untuk berpindah tab sekaligus menutup menu di HP
+  const handleNavigation = (tab) => {
+    setActiveTab(tab);
+    setIsMobileMenuOpen(false);
+  };
+
   if (!isLoggedIn) {
     return <Login onLoginSuccess={handleLogin} />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row font-sans text-gray-800">
-      <aside className="w-full md:w-64 bg-slate-900 text-white shadow-xl flex flex-col">
-        <div className="p-6">
+    <div className="h-screen overflow-hidden bg-gray-50 flex flex-col md:flex-row font-helvetica text-gray-800">
+      {/* Header Mobile (Hanya tampil di layar kecil) */}
+      <div className="md:hidden flex items-center justify-between bg-slate-900 text-white p-4 shadow-md z-20 shrink-0">
+        <div className="flex items-center gap-2">
+          <Package className="text-blue-400" size={24} />
+          <h1 className="text-lg font-bold tracking-wider">CELL STOK</h1>
+        </div>
+        <button
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="p-1 text-slate-300 hover:text-white transition-colors"
+        >
+          {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
+        </button>
+      </div>
+
+      {/* Area Gelap Latar Belakang (Overlay) saat menu terbuka di HP */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-30 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar Navigasi (Hamburger di HP, Permanen di Laptop) */}
+      <aside
+        className={`
+        fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-white shadow-2xl flex flex-col 
+        transform transition-transform duration-300 ease-in-out
+        md:relative md:translate-x-0 md:shadow-xl
+        ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
+      `}
+      >
+        <div className="p-6 hidden md:block">
           <h2 className="text-xl font-bold tracking-wider flex items-center">
             <Package className="mr-3 text-blue-400" /> CELL STOK
           </h2>
@@ -81,11 +142,19 @@ export default function App() {
           </p>
         </div>
 
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          {/* Admin melihat semua fitur */}
+        {/* Profil pengguna untuk versi mobile */}
+        <div className="p-6 md:hidden border-b border-slate-800 mb-2">
+          <p className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">
+            Masuk Sebagai:
+          </p>
+          <p className="text-lg font-bold text-white mt-1">{userName}</p>
+          <p className="text-sm text-blue-400 capitalize">{userRole}</p>
+        </div>
+
+        <nav className="flex-1 px-4 space-y-2 mt-4 md:mt-0">
           {userRole === "admin" && (
             <button
-              onClick={() => setActiveTab("dashboard")}
+              onClick={() => handleNavigation("dashboard")}
               className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
                 activeTab === "dashboard"
                   ? "bg-blue-600 text-white"
@@ -96,9 +165,8 @@ export default function App() {
             </button>
           )}
 
-          {/* Admin dan Kasir melihat fitur ini */}
           <button
-            onClick={() => setActiveTab("kasir")}
+            onClick={() => handleNavigation("kasir")}
             className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
               activeTab === "kasir"
                 ? "bg-blue-600 text-white"
@@ -111,7 +179,7 @@ export default function App() {
           {userRole === "admin" && (
             <>
               <button
-                onClick={() => setActiveTab("riwayat")}
+                onClick={() => handleNavigation("riwayat")}
                 className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
                   activeTab === "riwayat"
                     ? "bg-blue-600 text-white"
@@ -122,7 +190,7 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setActiveTab("products")}
+                onClick={() => handleNavigation("products")}
                 className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
                   activeTab === "products"
                     ? "bg-blue-600 text-white"
@@ -162,7 +230,8 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="flex-1 p-6 md:p-8 overflow-y-auto bg-gray-50">
+      {/* Konten Utama */}
+      <main className="flex-1 p-4 md:p-8 overflow-y-auto bg-gray-50 flex flex-col relative z-10">
         {isLoading ? (
           <div className="h-full flex flex-col items-center justify-center gap-3">
             <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent shadow-sm"></div>

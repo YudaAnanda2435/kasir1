@@ -22,11 +22,11 @@ const formatRupiah = (angka) => {
 };
 
 const ProductTable = ({ products, onEdit, onDelete }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <div className="overflow-x-auto">
-      <table className="w-full text-left whitespace-nowrap">
-        <thead>
-          <tr className="bg-gray-50 text-gray-600 text-sm border-b">
+  <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div className="overflow-y-auto flex-1">
+      <table className="w-full text-left whitespace-nowrap relative">
+        <thead className="sticky top-0 bg-gray-50 z-10 shadow-sm border-b border-gray-200 outline outline-1 outline-gray-200">
+          <tr className="text-gray-600 text-sm">
             <th className="p-4 font-semibold">Produk</th>
             <th className="p-4 font-semibold">Jenis</th>
             <th className="p-4 font-semibold">Stok</th>
@@ -56,11 +56,11 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
                 <td className="p-4">
                   <div className="flex items-center">
                     <span
-                      className={`font-bold ${item.stok < 3 ? "text-red-600" : "text-green-600"}`}
+                      className={`font-bold ${item.stok < 6 ? "text-red-600" : "text-green-600"}`}
                     >
                       {item.stok}
                     </span>
-                    {item.stok < 3 && (
+                    {item.stok < 6 && (
                       <span className="ml-2 flex items-center text-[10px] bg-red-100 text-red-700 px-2 py-1 rounded-full uppercase tracking-wider font-bold">
                         <AlertTriangle size={10} className="mr-1" /> Menipis
                       </span>
@@ -83,14 +83,14 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
                   <div className="flex justify-center gap-2">
                     <button
                       onClick={() => onEdit(item)}
-                      className="p-1.5 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100"
+                      className="p-1.5 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
                       title="Edit"
                     >
                       <Edit size={16} />
                     </button>
                     <button
                       onClick={() => onDelete(item.id)}
-                      className="p-1.5 text-red-600 bg-red-50 rounded-lg hover:bg-red-100"
+                      className="p-1.5 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
                       title="Hapus"
                     >
                       <Trash2 size={16} />
@@ -134,27 +134,27 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
   const keuntungan = calculateProfit(formData.harga_jual, formData.harga_beli);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[60vh] md:max-h-[90vh]"
       >
-        <div className="flex justify-between items-center p-6 border-b">
+        <div className="flex justify-between items-center p-6 border-b border-gray-100 shrink-0">
           <h2 className="text-xl font-bold text-gray-800">
-            {initialData ? "Edit Produk" : "Tambah Produk Baru"}
+            {initialData ? "Edit Data Produk" : "Tambah Produk Baru"}
           </h2>
           <button
             type="button"
             onClick={onCancel}
-            className="text-gray-400 hover:text-gray-600"
+            className="text-gray-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors"
           >
-            <X size={24} />
+            <X size={20} />
           </button>
         </div>
 
-        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-5 z-50 overflow-y-auto flex-1">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-[16px] font-bold text-gray-700 mb-1.5">
               Merk HP
             </label>
             <input
@@ -162,12 +162,12 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               value={formData.merk}
               onChange={handleChange}
               placeholder="Contoh: Samsung"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full p-2.5 text-[16px] border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Model / Tipe HP
             </label>
             <input
@@ -175,19 +175,19 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               value={formData.model}
               onChange={handleChange}
               placeholder="Contoh: A51"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full p-2.5 text-[16px] border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Jenis Sparepart
             </label>
             <select
               name="jenis_sparepart"
               value={formData.jenis_sparepart}
               onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
               required
             >
               <option value="">Pilih Jenis...</option>
@@ -201,7 +201,7 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Jumlah Stok
             </label>
             <input
@@ -210,12 +210,12 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               min="0"
               value={formData.stok}
               onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full text-[16px] p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-blue-600 transition-all"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Harga Beli (Rp)
             </label>
             <input
@@ -224,12 +224,12 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               min="0"
               value={formData.harga_beli}
               onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full text-[16px] p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Harga Jual (Rp)
             </label>
             <input
@@ -238,12 +238,12 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               min="0"
               value={formData.harga_jual}
               onChange={handleChange}
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full text-[16px] p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
               required
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">
               Keterangan Tambahan
             </label>
             <input
@@ -251,32 +251,38 @@ const ProductForm = ({ onSubmit, initialData, onCancel }) => {
               value={formData.keterangan}
               onChange={handleChange}
               placeholder="Kondisi, garansi, atau catatan khusus"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full text-[16px] p-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
             />
           </div>
-        </div>
 
-        <div className="px-6 pb-4">
-          <div className="p-3 bg-blue-50 text-blue-800 rounded-lg flex items-center">
-            <DollarSign size={20} className="mr-2" />
-            <span>
-              Estimasi Keuntungan per item:{" "}
-              <strong>{formatRupiah(keuntungan)}</strong>
-            </span>
+          <div className="md:col-span-2">
+            <div className="p-3.5 bg-blue-50 border border-blue-100 rounded-xl flex items-center shadow-sm">
+              <div className="bg-white p-1.5 rounded-lg mr-3 shadow-sm">
+                <DollarSign size={18} className="text-blue-600" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase font-bold text-blue-500 tracking-wider">
+                  Estimasi Laba Kotor per Item
+                </span>
+                <span className="text-lg font-black text-blue-700">
+                  {formatRupiah(keuntungan)}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="p-6 border-t bg-gray-50 flex justify-end gap-3">
+        <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 shrink-0">
           <button
             type="button"
             onClick={onCancel}
-            className="px-5 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="px-5 py-2.5 text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-100 hover:border-gray-300 font-bold text-sm transition-all shadow-sm"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-bold text-sm transition-all shadow-sm shadow-blue-200"
           >
             Simpan Produk
           </button>
@@ -337,7 +343,11 @@ export default function Products({
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Yakin ingin menghapus produk ini?")) {
+    if (
+      window.confirm(
+        "Yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.",
+      )
+    ) {
       const previousProducts = [...products];
       setProducts(products.filter((p) => p.id !== id));
 
@@ -359,45 +369,50 @@ export default function Products({
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold text-gray-800">Manajemen Produk</h1>
+    // Penambahan flex-1 min-h-0 membatasi kerangka ini menyusut tepat seukuran layar
+    <div className="flex-1 flex flex-col min-h-0 gap-6">
+      {/* shrink-0 mencegah area judul mengecil */}
+      <div className="shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+          Manajemen Gudang
+        </h1>
         <button
           onClick={handleOpenAdd}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-sm"
+          className="flex items-center px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all font-bold text-sm w-full sm:w-auto justify-center"
         >
-          <Plus size={18} className="mr-2" /> Tambah Produk
+          <Plus size={18} className="mr-2" /> Tambah Suku Cadang
         </button>
       </div>
 
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-4">
+      {/* shrink-0 mencegah area filter ikut tergulung */}
+      <div className="shrink-0 bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-3">
         <div className="flex-1 relative">
-          <Search size={18} className="absolute left-3 top-3 text-gray-400" />
+          <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
           <input
             type="text"
-            placeholder="Cari merk..."
+            placeholder="Cari merk HP..."
             value={searchMerk}
             onChange={(e) => setSearchMerk(e.target.value)}
-            className="w-full pl-10 p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full text-[16px] pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
           />
         </div>
         <div className="flex-1 relative">
-          <Search size={18} className="absolute left-3 top-3 text-gray-400" />
+          <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
           <input
             type="text"
-            placeholder="Cari model..."
+            placeholder="Cari model HP..."
             value={searchModel}
             onChange={(e) => setSearchModel(e.target.value)}
-            className="w-full pl-10 p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full text-[16px] pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
           />
         </div>
         <div className="flex-1">
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
-            className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+            className="w-full px-3 py-2.5! border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-gray-600 transition-all cursor-pointer"
           >
-            <option value="">Semua Jenis Sparepart</option>
+            <option value="">Semua Kategori Sparepart</option>
             <option value="LCD">LCD / Touchscreen</option>
             <option value="Baterai">Baterai</option>
             <option value="Konektor Charger">Konektor Charger</option>
@@ -409,6 +424,7 @@ export default function Products({
         </div>
       </div>
 
+      {/* Tabel sekarang akan memakan sisa layar (flex-1) dan melakukan scroll di dalam dirinya sendiri */}
       <ProductTable
         products={filteredProducts}
         onEdit={handleOpenEdit}
