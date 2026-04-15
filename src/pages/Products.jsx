@@ -4,11 +4,15 @@ import {
   Search,
   AlertTriangle,
   Edit,
+  CheckCircle2,
   Trash2,
   X,
   DollarSign,
 } from "lucide-react";
 import * as api from "../services/api";
+import ConfirmModal from "../components/ConfirmModal";
+import LoadingModal from "../components/LoadingModal";
+import Snackbar from "@mui/joy/Snackbar";
 
 const calculateProfit = (hargaJual, hargaBeli) =>
   Number(hargaJual) - Number(hargaBeli);
@@ -22,11 +26,11 @@ const formatRupiah = (angka) => {
 };
 
 const ProductTable = ({ products, onEdit, onDelete }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex-1 min-h-0 flex flex-col overflow-hidden">
-    <div className="overflow-y-auto flex-1">
+  <div className="bg-white dark:bg-cardDark rounded-xl shadow-sm border border-gray-100 dark:border-borderDark  flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div className="overflow-y-auto flex-1 no-scrollbar">
       <table className="w-full text-left whitespace-nowrap relative">
-        <thead className="sticky top-0 bg-gray-50 z-10 shadow-sm border-b border-gray-200 outline outline-1 outline-gray-200">
-          <tr className="text-gray-600 text-sm">
+        <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 z-10 shadow-sm border-b border-gray-200 outline outline-1 outline-gray-200">
+          <tr className="text-gray-600 dark:text-fontDark text-sm">
             <th className="p-4 font-semibold">Produk</th>
             <th className="p-4 font-semibold">Jenis</th>
             <th className="p-4 font-semibold">Stok</th>
@@ -47,12 +51,16 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
             </tr>
           ) : (
             products.map((item) => (
-              <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+              <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-darkMode transition-colors">
                 <td className="p-4">
-                  <div className="font-medium text-gray-800">{item.merk}</div>
-                  <div className="text-xs text-gray-500">{item.model}</div>
+                  <div className="font-medium text-gray-800 dark:text-fontDark">
+                    {item.merk}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-fontDark">
+                    {item.model}
+                  </div>
                 </td>
-                <td className="p-4 text-sm text-gray-600">
+                <td className="p-4 text-sm text-gray-600 dark:text-fontDark">
                   {item.jenis_sparepart}
                 </td>
                 <td className="p-4">
@@ -69,10 +77,10 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
                     )}
                   </div>
                 </td>
-                <td className="p-4 text-sm text-gray-600">
+                <td className="p-4 text-sm text-gray-600 dark:text-fontDark">
                   {formatRupiah(item.harga_beli)}
                 </td>
-                <td className="p-4 text-sm text-gray-800 font-medium">
+                <td className="p-4 text-sm text-gray-800 dark:text-fontDark font-medium">
                   {formatRupiah(item.harga_jual)}
                 </td>
                 <td className="p-4 text-sm text-green-600 font-medium">
@@ -82,7 +90,7 @@ const ProductTable = ({ products, onEdit, onDelete }) => (
                   )}
                 </td>
                 {/* TAMBAHAN: Sel Isi Keterangan */}
-                <td className="p-4 text-sm text-gray-500 max-w-[200px] truncate">
+                <td className="p-4 text-sm text-gray-500 dark:text-fontDark max-w-[200px] truncate">
                   {item.keterangan || "-"}
                 </td>
                 <td className="p-4 text-center">
@@ -309,6 +317,23 @@ export default function Products({
   const [searchModel, setSearchModel] = useState("");
   const [filterJenis, setFilterJenis] = useState("");
 
+  const [deleteId, setDeleteId] = useState(null);
+
+  // State untuk Loading Modal
+  const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("");
+
+  // State untuk Snackbar
+  const [notif, setNotif] = useState({
+    open: false,
+    message: "",
+    color: "success",
+  });
+
+  const showNotif = (message, color = "success") => {
+    setNotif({ open: true, message, color });
+  };
+
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setIsFormOpen(true);
@@ -320,49 +345,77 @@ export default function Products({
   };
 
   const handleSubmit = async (data) => {
-    setIsFormOpen(false);
+    setIsFormOpen(false); // Tutup form seketika
+
+    // Tentukan pesan loading dan buka modal
+    setLoadingMessage(
+      editingProduct ? "Menyimpan perubahan..." : "Menambahkan produk baru...",
+    );
+    setLoading(true);
+
+    const previousProducts = [...products];
 
     if (editingProduct) {
+      // OPTIMISTIC UPDATE: Edit di layar langsung
       const updatedData = { ...data, id: editingProduct.id };
-      const previousProducts = [...products];
       setProducts(
         products.map((p) => (p.id === editingProduct.id ? updatedData : p)),
       );
 
+      // Kirim ke server di latar belakang
       const res = await api.updateProduct(updatedData);
       if (res && res.status === "error") {
-        setProducts(previousProducts);
-        alert("Gagal mengupdate data di server.");
+        setProducts(previousProducts); // Kembalikan jika gagal
+        showNotif("Gagal mengupdate data di server.", "danger");
+      } else {
+        showNotif("Data produk berhasil diperbarui!", "success");
+        fetchProducts(true); // Silent refresh
       }
     } else {
-      const newId = new Date().getTime().toString();
+      // OPTIMISTIC UPDATE: Tambah di layar langsung
+      const newId = new Date().getTime().toString(); // Buat ID sementara
       const newData = { ...data, id: newId };
-      const previousProducts = [...products];
       setProducts([newData, ...products]);
 
+      // Kirim ke server di latar belakang
       const res = await api.addProduct(newData);
       if (res && res.status === "error") {
-        setProducts(previousProducts);
-        alert("Gagal menambah data ke server.");
+        setProducts(previousProducts); // Hapus jika gagal
+        showNotif("Gagal menambah data ke server.", "danger");
+      } else {
+        showNotif("Produk baru berhasil ditambahkan!", "success");
+        fetchProducts(true); // Silent refresh
       }
     }
+
+    setLoading(false); // Tutup modal loading
   };
 
-  const handleDelete = async (id) => {
-    if (
-      window.confirm(
-        "Yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.",
-      )
-    ) {
-      const previousProducts = [...products];
-      setProducts(products.filter((p) => p.id !== id));
+  const executeDelete = async () => {
+    if (!deleteId) return;
 
-      const res = await api.deleteProduct(id);
-      if (res && res.status === "error") {
-        setProducts(previousProducts);
-        alert("Gagal menghapus data di server.");
-      }
+    const targetId = deleteId;
+    setDeleteId(null); // Tutup modal konfirmasi seketika
+
+    setLoadingMessage("Menghapus suku cadang...");
+    setLoading(true);
+
+    const previousProducts = [...products];
+
+    // OPTIMISTIC UPDATE: Hapus dari layar (UI) langsung
+    setProducts(products.filter((p) => p.id !== targetId));
+
+    // Eksekusi hapus di server
+    const res = await api.deleteProduct(targetId);
+    if (res && res.status === "error") {
+      setProducts(previousProducts); // Kembalikan jika error
+      showNotif("Gagal menghapus data di server.", "danger");
+    } else {
+      showNotif("Suku cadang berhasil dihapus!", "success");
+      fetchProducts(true); // Silent refresh
     }
+
+    setLoading(false); // Tutup modal loading
   };
 
   const filteredProducts = products.filter((p) => {
@@ -375,11 +428,9 @@ export default function Products({
   });
 
   return (
-    // Penambahan flex-1 min-h-0 membatasi kerangka ini menyusut tepat seukuran layar
     <div className="flex-1 flex flex-col min-h-0 gap-6">
-      {/* shrink-0 mencegah area judul mengecil */}
       <div className="shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-fontDark flex items-center gap-2">
           Manajemen Gudang
         </h1>
         <button
@@ -390,8 +441,7 @@ export default function Products({
         </button>
       </div>
 
-      {/* shrink-0 mencegah area filter ikut tergulung */}
-      <div className="shrink-0 bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-3">
+      <div className="shrink-0 bg-white dark:bg-darkMode p-4 rounded-xl shadow-sm border border-gray-100 dark:border-borderDark flex flex-col sm:flex-row gap-3">
         <div className="flex-1 relative">
           <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
           <input
@@ -399,24 +449,27 @@ export default function Products({
             placeholder="Cari merk HP..."
             value={searchMerk}
             onChange={(e) => setSearchMerk(e.target.value)}
-            className="w-full text-[16px] pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
+            className="w-full text-[16px] bg-white pl-10 pr-3 py-2.5 dark:text-darkMode border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
           />
         </div>
         <div className="flex-1 relative">
-          <Search size={18} className="absolute left-3.5 top-3 text-gray-400" />
+          <Search
+            size={18}
+            className="absolute left-3.5 top-3 text-gray-400 dark:text-darkMode"
+          />
           <input
             type="text"
             placeholder="Cari model HP..."
             value={searchModel}
             onChange={(e) => setSearchModel(e.target.value)}
-            className="w-full text-[16px] pl-10 pr-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
+            className="w-full text-[16px] bg-white pl-10 pr-3 py-2.5 dark:text-darkMode border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all"
           />
         </div>
         <div className="flex-1">
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
-            className="w-full px-3 py-3! border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-gray-600 transition-all cursor-pointer"
+            className="w-full px-3 py-3! border bg-white border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-gray-600 transition-all cursor-pointer"
           >
             <option value="">Semua Kategori Sparepart</option>
             <option value="LCD">LCD / Touchscreen</option>
@@ -430,11 +483,10 @@ export default function Products({
         </div>
       </div>
 
-      {/* Tabel sekarang akan memakan sisa layar (flex-1) dan melakukan scroll di dalam dirinya sendiri */}
       <ProductTable
         products={filteredProducts}
         onEdit={handleOpenEdit}
-        onDelete={handleDelete}
+        onDelete={(id) => setDeleteId(id)}
       />
 
       {isFormOpen && (
@@ -444,6 +496,42 @@ export default function Products({
           onCancel={() => setIsFormOpen(false)}
         />
       )}
+
+      {/* MODAL KONFIRMASI HAPUS */}
+      <ConfirmModal
+        open={!!deleteId}
+        onClose={() => setDeleteId(null)}
+        onConfirm={executeDelete}
+        title="Hapus Suku Cadang?"
+        message="Yakin ingin menghapus produk ini dari gudang? Tindakan ini tidak dapat dibatalkan dan memengaruhi data stok."
+        confirmText="Hapus Permanen"
+        cancelText="Batal"
+        color="danger"
+      />
+
+      {/* MODAL LOADING PROSES */}
+      <LoadingModal open={loading} message={loadingMessage} />
+
+      {/* SNACKBAR NOTIFIKASI */}
+      <Snackbar
+        autoHideDuration={3000}
+        open={notif.open}
+        color={notif.color}
+        variant="solid"
+        onClose={(event, reason) => {
+          if (reason === "clickaway") return;
+          setNotif({ ...notif, open: false });
+        }}
+        startDecorator={
+          notif.color === "success" ? (
+            <CheckCircle2 size={20} />
+          ) : (
+            <AlertCircle size={20} />
+          )
+        }
+      >
+        <span className="font-semibold text-sm">{notif.message}</span>
+      </Snackbar>
     </div>
   );
 }

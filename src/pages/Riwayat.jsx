@@ -7,8 +7,13 @@ import {
   Calendar,
   FileText,
   Table,
+  CheckCircle2, // Tambahan icon untuk Snackbar
+  AlertCircle, // Tambahan icon untuk Snackbar
 } from "lucide-react";
 import * as api from "../services/api";
+import ConfirmModal from "../components/ConfirmModal";
+import LoadingModal from "../components/LoadingModal";
+import Snackbar from "@mui/joy/Snackbar"; // Tambahan import Snackbar
 
 const formatRupiah = (angka) => {
   return new Intl.NumberFormat("id-ID", {
@@ -18,7 +23,7 @@ const formatRupiah = (angka) => {
   }).format(angka || 0);
 };
 
-export default function Riwayat({ transactions, fetchData }) {
+export default function Riwayat({ transactions, fetchData, setTransactions }) {
   const sekarang = new Date();
   const awalBulan = new Date(sekarang.getFullYear(), sekarang.getMonth(), 2)
     .toISOString()
@@ -29,6 +34,18 @@ export default function Riwayat({ transactions, fetchData }) {
   const [endDate, setEndDate] = useState(hariIni);
   const [isDateOpen, setIsDateOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [deleteId, setDeleteId] = useState(null);
+
+  // State untuk Loading Modal
+  const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("");
+
+  // State untuk Notifikasi Snackbar
+  const [notif, setNotif] = useState({
+    open: false,
+    message: "",
+    color: "success",
+  });
 
   const filteredTransactions = useMemo(() => {
     if (!startDate || !endDate) return transactions;
@@ -55,33 +72,65 @@ export default function Riwayat({ transactions, fetchData }) {
     0,
   );
 
-  const handleDelete = async (id) => {
-    if (
-      window.confirm("Batalkan transaksi ini? Stok akan dikembalikan otomatis.")
-    ) {
-      const res = await api.deleteTransaction(id);
-      if (res.status === "success") {
-        fetchData();
-      }
+  const handleDelete = async () => {
+    if (!deleteId) return;
+
+    // 1. Ambil ID target
+    const targetId = deleteId;
+
+    // 2. TUTUP MODAL KONFIRMASI SECEPAT KILAT
+    setDeleteId(null);
+
+    // 3. BUKA MODAL LOADING
+    setLoadingMessage("Membatalkan transaksi & mengembalikan stok...");
+    setLoading(true);
+
+    // 4. Simpan memori lama untuk berjaga-jaga jika server error
+    const previousTransactions = [...transactions];
+
+    // 5. Hapus baris dari tabel di layar SAAT INI JUGA (Optimistic UI)
+    setTransactions(transactions.filter((t) => t.id !== targetId));
+
+    // 6. Proses hapus ke Google Sheets berjalan di latar belakang
+    const res = await api.deleteTransaction(targetId);
+
+    // 7. Tentukan aksi setelah server merespons
+    if (res && res.status === "success") {
+      setNotif({
+        open: true,
+        message: "Transaksi berhasil dibatalkan!",
+        color: "success",
+      });
+      fetchData(true); // Silent refresh untuk mengupdate jumlah stok di halaman produk
+    } else {
+      setTransactions(previousTransactions); // Kembalikan data yang terhapus
+      setNotif({
+        open: true,
+        message: "Gagal membatalkan transaksi.",
+        color: "danger",
+      });
     }
+
+    // 8. Tutup Modal Loading
+    setLoading(false);
   };
 
   const handleExportCSV = () => {
     if (filteredTransactions.length === 0)
       return alert("Tidak ada data untuk diunduh.");
 
-    // Header CSV disesuaikan dengan penambahan Keterangan
     const headers = [
       "Waktu",
       "Nama Produk",
       "Qty",
       "Total Harga",
       "Laba",
+      "Metode Pembayaran",
       "Keterangan",
     ];
     const csvData = filteredTransactions.map((t) => {
       const waktu = new Date(t.tanggal).toLocaleString("id-ID");
-      return `"${waktu}","${t.nama_produk}","${t.jumlah}","${t.total_harga}","${t.laba}","${t.keterangan || "-"}"`;
+      return `"${waktu}","${t.nama_produk}","${t.jumlah}","${t.total_harga}","${t.laba}", "${t.metode_pembayaran}","${t.keterangan || "-"}"`;
     });
 
     const csvContent = [headers.join(","), ...csvData].join("\n");
@@ -117,17 +166,40 @@ export default function Riwayat({ transactions, fetchData }) {
     <>
       <style>{`
         @media print {
-          body * { visibility: hidden; }
-          #laporan-cetak, #laporan-cetak * { visibility: visible; }
-          #laporan-cetak { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
-          .print-hidden { display: none !important; }
-          @page { size: A4 portrait; margin: 10mm; }
+          html, body, #root, .h-screen, .overflow-hidden, .overflow-y-auto, .flex-1, main {
+            height: auto !important;
+            min-height: auto !important;
+            overflow: visible !important;
+            display: block !important;
+            position: static !important;
+          }
+          aside, button, .print-hidden {
+            display: none !important;
+          }
+          #laporan-cetak {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
+          thead {
+            display: table-header-group !important;
+          }
+          tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          @page { 
+            size: A4 portrait; 
+            margin: 15mm; 
+          }
         }
       `}</style>
 
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print-hidden">
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+      <div className="flex-1 flex flex-col min-h-0 print:min-h-full! gap-6">
+        <div className="flex flex-col md:flex-row justify-between  items-start md:items-center gap-4 print-hidden">
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-fontDark flex items-center gap-2">
             <Receipt className="text-blue-600" /> Riwayat Penjualan
           </h1>
 
@@ -137,7 +209,7 @@ export default function Riwayat({ transactions, fetchData }) {
                 setIsDateOpen(!isDateOpen);
                 setIsExportOpen(false);
               }}
-              className="flex-1 w-full md:w-fit md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm hover:border-blue-500 hover:text-blue-600 transition-all text-sm font-bold text-gray-700"
+              className="flex-1 w-full md:w-fit md:flex-none flex items-center justify-center gap-2 bg-white dark:bg-darkMode border border-gray-200 dark:border-borderDark rounded-xl px-4 py-2.5 shadow-sm hover:border-blue-500 dark:hover:border-borderDark hover:text-blue-600 dark:hover:text-fontDark transition-all text-sm font-bold text-gray-700 dark:text-fontDark"
             >
               <Calendar
                 size={18}
@@ -221,7 +293,7 @@ export default function Riwayat({ transactions, fetchData }) {
 
         <div
           id="laporan-cetak"
-          className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+          className="bg-white overflow-y-auto no-scrollbar rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
         >
           <div className="hidden print:block p-6 border-b border-gray-200 mb-4">
             <h1 className="text-2xl font-black text-gray-800 text-center">
@@ -233,19 +305,19 @@ export default function Riwayat({ transactions, fetchData }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse whitespace-nowrap print:whitespace-normal print:text-[10px]">
-              <thead className="bg-gray-50 text-gray-800 text-[10px] uppercase font-bold">
+            <table className="w-full text-left dark:bg-cardDark border-collapse whitespace-nowrap print:whitespace-normal print:text-[10px]">
+              <thead className="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-fontDark text-[10px] uppercase font-bold">
                 <tr>
-                  <th className="p-4 border-b">Waktu</th>
-                  <th className="p-4 border-b">Produk</th>
-                  <th className="p-4 border-b text-center">Qty</th>
-                  <th className="p-4 border-b text-right">Total Harga</th>
-                  <th className="p-4 border-b text-right text-green-600">
+                  <th className="p-4 border-b text-start">Waktu</th>
+                  <th className="p-4 border-b text-start">Produk</th>
+                  <th className="p-4 border-b text-start ">Qty</th>
+                  <th className="p-4 border-b text-start ">Total Harga</th>
+                  <th className="p-4 border-b text-start  text-green-600">
                     Laba
                   </th>
-                  {/* TAMBAHAN: Kolom Keterangan */}
-                  <th className="p-4 border-b">Keterangan</th>
-                  <th className="p-4 border-b text-center print-hidden">
+                  <th className="p-4 border-b text-start">Metode</th>
+                  <th className="p-4 border-b text-start">Keterangan</th>
+                  <th className="p-4 border-b text-start print-hidden">
                     Aksi
                   </th>
                 </tr>
@@ -254,10 +326,10 @@ export default function Riwayat({ transactions, fetchData }) {
                 {[...filteredTransactions].reverse().map((t, index) => (
                   <tr
                     key={t.id || index}
-                    className="hover:bg-gray-50 transition-colors"
+                    className="hover:bg-gray-50 dark:hover:bg-darkMode transition-colors"
                   >
                     <td className="p-4">
-                      <div className="flex items-center gap-2 text-xs text-gray-600">
+                      <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-fontDark">
                         <Clock size={12} className="print-hidden" />
                         {new Date(t.tanggal).toLocaleString("id-ID", {
                           dateStyle: "medium",
@@ -265,23 +337,25 @@ export default function Riwayat({ transactions, fetchData }) {
                         })}
                       </div>
                     </td>
-                    <td className="p-4 font-bold text-sm text-gray-800">
+                    <td className="p-4 font-bold text-sm text-gray-800 dark:text-fontDark">
                       {t.nama_produk}
                     </td>
-                    <td className="p-4 text-center text-sm">{t.jumlah}</td>
-                    <td className="p-4 text-right font-semibold text-sm">
+                    <td className="p-4 text-start text-sm ">{t.jumlah}</td>
+                    <td className="p-4 text-start font-semibold text-sm">
                       {formatRupiah(t.total_harga)}
                     </td>
-                    <td className="p-4 text-right font-bold text-sm text-green-600">
+                    <td className="p-4 text-start font-bold text-sm text-green-600">
                       +{formatRupiah(t.laba)}
                     </td>
-                    {/* TAMBAHAN: Data Keterangan */}
-                    <td className="p-4 text-sm text-gray-600 max-w-[150px] truncate">
+                    <td className="p-4 text-sm font-bold text-gray-600 dark:text-fontDark">
+                      {t.metode_pembayaran || "-"}
+                    </td>
+                    <td className="p-4 text-sm text-gray-600 dark:text-fontDark max-w-[150px] truncate">
                       {t.keterangan || "-"}
                     </td>
                     <td className="p-4 text-center print-hidden">
                       <button
-                        onClick={() => handleDelete(t.id)}
+                        onClick={() => setDeleteId(t.id)}
                         className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
                         title="Batalkan Transaksi"
                       >
@@ -293,7 +367,7 @@ export default function Riwayat({ transactions, fetchData }) {
                 {filteredTransactions.length === 0 && (
                   <tr>
                     <td
-                      colSpan="7"
+                      colSpan="8"
                       className="p-10 text-center text-gray-400 font-medium"
                     >
                       Tidak ada transaksi pada rentang tanggal ini.
@@ -303,24 +377,23 @@ export default function Riwayat({ transactions, fetchData }) {
               </tbody>
 
               {filteredTransactions.length > 0 && (
-                <tfoot className="bg-blue-50/50 border-t-2 border-gray-200">
+                <tfoot className="bg-blue-50/50 dark:bg-darkMode border-t-2 border-gray-200">
                   <tr>
                     <td
-                      colSpan="2"
-                      className="p-4 text-right font-black text-gray-700 uppercase text-xs tracking-wider"
+                      colSpan="3"
+                      className="p-4 text-right font-black text-gray-700 dark:text-fontDark uppercase text-xs tracking-wider"
                     >
                       Total Keseluruhan
                     </td>
-                    <td className="p-4 text-center font-black text-sm text-gray-800">
+                    <td className="p-4 text-center font-black text-sm text-gray-800 dark:text-fontDark">
                       {totalQty}
                     </td>
-                    <td className="p-4 text-right font-black text-sm text-blue-700">
+                    <td className="p-4 text-right font-black text-sm text-blue-700 dark:text-blue-300">
                       {formatRupiah(totalOmzet)}
                     </td>
-                    <td className="p-4 text-right font-black text-sm text-green-700">
+                    <td className="p-4 text-right font-black text-sm text-green-700 dark:text-green-300">
                       +{formatRupiah(totalLaba)}
                     </td>
-                    {/* TAMBAHAN: Kolom kosong untuk mengimbangi kolom Keterangan dan Aksi di footer */}
                     <td className="p-4 print-hidden" colSpan="2"></td>
                   </tr>
                 </tfoot>
@@ -347,6 +420,43 @@ export default function Riwayat({ transactions, fetchData }) {
             </div>
           </div>
         </div>
+
+        {/* --- AREA MODAL DAN NOTIFIKASI --- */}
+
+        {/* Modal Konfirmasi Batal */}
+        <ConfirmModal
+          open={!!deleteId}
+          onClose={() => setDeleteId(null)}
+          onConfirm={handleDelete}
+          title="Batalkan Transaksi?"
+          message="Data penjualan ini akan dihapus permanen dan stok barang akan dikembalikan secara otomatis ke dalam sistem."
+          confirmText="Hapus Transaksi"
+          color="danger"
+        />
+
+        {/* Modal Loading Joy UI */}
+        <LoadingModal open={loading} message={loadingMessage} />
+
+        {/* Snackbar Notifikasi Joy UI */}
+        <Snackbar
+          autoHideDuration={3000}
+          open={notif.open}
+          color={notif.color}
+          variant="solid"
+          onClose={(event, reason) => {
+            if (reason === "clickaway") return;
+            setNotif({ ...notif, open: false });
+          }}
+          startDecorator={
+            notif.color === "success" ? (
+              <CheckCircle2 size={20} />
+            ) : (
+              <AlertCircle size={20} />
+            )
+          }
+        >
+          <span className="font-semibold text-sm">{notif.message}</span>
+        </Snackbar>
       </div>
     </>
   );

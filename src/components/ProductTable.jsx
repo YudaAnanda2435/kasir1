@@ -13,7 +13,7 @@ const formatRupiah = (angka) => {
 };
 
 const ProductTable = ({ products, onEdit, onDelete }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+  <div className="bg-white  rounded-xl shadow-sm border border-gray-100 overflow-hidden">
     <div className="overflow-x-auto">
       <table className="w-full text-left whitespace-nowrap">
         <thead>

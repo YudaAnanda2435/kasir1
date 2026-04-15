@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Lock, User, LogIn, CheckCircle2 } from "lucide-react";
+import { Lock, User, LogIn, CheckCircle2, AlertCircle } from "lucide-react";
 import * as api from "../services/api";
+
+// Impor komponen Joy UI
+import Snackbar from "@mui/joy/Snackbar";
+import LinearProgress from "@mui/joy/LinearProgress";
 
 // Impor modul Swiper React
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -13,7 +17,11 @@ import "swiper/css/pagination";
 export default function Login({ onLoginSuccess }) {
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+
+  // State khusus untuk Joy UI Snackbar
+  const [openSnackbar, setOpenSnackbar] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState("");
+  const [snackbarColor, setSnackbarColor] = useState("success");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -22,16 +30,25 @@ export default function Login({ onLoginSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
+    setOpenSnackbar(false); // Tutup notifikasi sebelumnya jika ada
 
     const res = await api.loginUser(formData);
 
     if (res.status === "success") {
-      onLoginSuccess(res.role, formData.username);
+      setSnackbarMessage("Login berhasil! Mengalihkan...");
+      setSnackbarColor("success");
+      setOpenSnackbar(true);
+
+      // Beri jeda 1.5 detik agar notifikasi sukses terbaca sebelum pindah halaman
+      setTimeout(() => {
+        onLoginSuccess(res.role, formData.username);
+      }, 1500);
     } else {
-      setError(res.message);
+      setSnackbarMessage(res.message);
+      setSnackbarColor("danger");
+      setOpenSnackbar(true);
+      setLoading(false); // Matikan loading hanya jika gagal
     }
-    setLoading(false);
   };
 
   const sliderContent = [
@@ -54,12 +71,9 @@ export default function Login({ onLoginSuccess }) {
 
   return (
     <>
-      {/* CSS Khusus untuk Kustomisasi Swiper Pagination */}
       <style>{`
-        /* Menyejajarkan posisi container bullet ke kiri bawah teks */
         .swiper-pagination {
           text-align: center !important;
-         
           bottom: 2.5rem !important;
         }
         @media (min-width: 768px) {
@@ -67,8 +81,6 @@ export default function Login({ onLoginSuccess }) {
             bottom: 4.5rem !important;
           }
         }
-
-        /* Gaya bullet dasar (tidak aktif) */
         .swiper-pagination-bullet {
           width: 8px !important;
           height: 8px !important;
@@ -76,11 +88,8 @@ export default function Login({ onLoginSuccess }) {
           border-radius: 9999px;
           opacity: 1 !important;
           margin: 0 4px !important;
-          /* Transisi animasi saat berpindah */
           transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important; 
         }
-
-        /* Gaya bullet aktif (bentuk pil panjang) */
         .swiper-pagination-bullet-active {
           width: 32px !important; 
           background-color: #ffffff !important;
@@ -89,14 +98,13 @@ export default function Login({ onLoginSuccess }) {
       `}</style>
 
       <div className="min-h-screen relative flex flex-col md:flex-row-reverse bg-slate-900 overflow-hidden">
-        {/* Sisi Kanan (Desktop) / Atas (Mobile): Slider Area */}
         <div className="w-full md:w-1/2 h-72 md:h-screen relative bg-blue-900">
           <Swiper
             modules={[Pagination, Autoplay]}
             pagination={{ clickable: true }}
             autoplay={{ delay: 5000, disableOnInteraction: false }}
             loop={true}
-            speed={800} // Transisi geser gambar dibuat lebih halus
+            speed={800}
             className="w-full h-full"
           >
             {sliderContent.map((slide, index) => (
@@ -109,7 +117,7 @@ export default function Login({ onLoginSuccess }) {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
 
-                  <div className="relative z-10 p-8 md:p-16 flex flex-col items-start justify-center h-full w-full  mx-auto pb-16 md:pb-24">
+                  <div className="relative z-10 p-8 md:p-16 flex flex-col items-start justify-center h-full w-full mx-auto pb-16 md:pb-24">
                     <div className="flex items-center gap-2 bg-blue-600/30 backdrop-blur-md px-3 py-1.5 rounded-full mb-4 border border-blue-400/30">
                       <CheckCircle2 size={14} className="text-blue-300" />
                       <span className="text-xs font-bold text-blue-100 tracking-wider uppercase">
@@ -129,13 +137,11 @@ export default function Login({ onLoginSuccess }) {
           </Swiper>
         </div>
 
-        {/* Sisi Kiri (Desktop) / Bawah (Mobile): Form Login */}
         <div className="w-full md:w-1/2 flex items-center justify-center px-6 md:p-12 min-h-[calc(100vh-18rem)] md:min-h-screen relative">
           <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
-          {/* Diperbaiki: max-w-360 menjadi max-w-md agar form tidak kepanjangan */}
           <div className="w-full bg-white rounded-3xl h-full shadow-2xl p-6 md:p-10 relative z-10 border border-slate-100">
-            <div className="text-center mb-6 md:mb-10">
+            <div className="text-center mb-6 md:mb-8">
               <div className="bg-gradient-to-br from-blue-500 to-blue-700 p-4 w-fit rounded-2xl shadow-lg shadow-blue-500/30 flex items-center justify-center mx-auto mb-3 md:mb-5 transform rotate-3 hover:rotate-6 transition-transform">
                 <Lock className="text-white" />
               </div>
@@ -147,14 +153,10 @@ export default function Login({ onLoginSuccess }) {
               </p>
             </div>
 
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 p-3 md:p-3.5 rounded-xl text-sm mb-6 text-center font-bold flex items-center justify-center gap-2 animate-in fade-in zoom-in duration-200">
-                <span className="bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">
-                  !
-                </span>
-                {error}
-              </div>
-            )}
+            {/* Area Joy UI Linear Progress */}
+            <div className="h-1 mb-6">
+              {loading && <LinearProgress color="primary" thickness={3} />}
+            </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -167,7 +169,6 @@ export default function Login({ onLoginSuccess }) {
                     name="username"
                     value={formData.username}
                     onChange={handleChange}
-                    // PERBAIKAN: text-[14px] diubah ke text-[16px] untuk mencegah auto-zoom di HP
                     className="w-full text-[16px] p-3 md:p-3.5 pl-10 md:pl-12 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-slate-800 font-medium"
                     placeholder="Ketik username Anda"
                     required
@@ -189,7 +190,6 @@ export default function Login({ onLoginSuccess }) {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    // PERBAIKAN: text-[14px] diubah ke text-[16px] untuk mencegah auto-zoom di HP
                     className="w-full text-[16px] p-3 md:p-3.5 pl-10 md:pl-12 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-slate-800 font-medium"
                     placeholder="Ketik kata sandi"
                     required
@@ -204,14 +204,13 @@ export default function Login({ onLoginSuccess }) {
               <button
                 type="submit"
                 disabled={loading}
-                // Teks pada button tidak memicu zoom, jadi text-[14px] dipertahankan sesuai gaya asli Anda
                 className="w-full bg-blue-600 text-[14px] md:text-[16px] hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-600/30 disabled:bg-slate-300 disabled:shadow-none hover:-translate-y-0.5 active:translate-y-0"
               >
                 {loading ? (
-                  <div className="flex items-center gap-2">
+                  <>
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                     <span>Memeriksa Akses...</span>
-                  </div>
+                  </>
                 ) : (
                   <>
                     <LogIn size={20} /> Masuk ke Dashboard
@@ -222,6 +221,29 @@ export default function Login({ onLoginSuccess }) {
           </div>
         </div>
       </div>
+
+      {/* Komponen Joy UI Snackbar diletakkan di luar struktur grid/flex utama */}
+      <Snackbar
+        autoHideDuration={3000}
+        open={openSnackbar}
+        variant="solid"
+        color={snackbarColor}
+        onClose={(event, reason) => {
+          if (reason === "clickaway") return;
+          setOpenSnackbar(false);
+        }}
+        startDecorator={
+          snackbarColor === "success" ? (
+            <CheckCircle2 size={20} />
+          ) : (
+            <AlertCircle size={20} />
+          )
+        }
+      >
+        <span className="font-semibold tracking-wide text-[14px]">
+          {snackbarMessage}
+        </span>
+      </Snackbar>
     </>
   );
 }

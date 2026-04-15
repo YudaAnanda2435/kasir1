@@ -8,17 +8,24 @@ import {
   LogOut,
   Menu,
   X,
+  Moon, // Import icon Moon
+  Sun, // Import icon Sun
 } from "lucide-react";
-
+import AOS from "aos"
+import { motion } from "framer-motion";
+import "aos/dist/aos.css";
+import { DashboardSkeleton, TableSkeleton } from "./components/Skeleton";
+import ConfirmModal from "./components/ConfirmModal";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
 import Kasir from "./pages/Kasir";
 import Riwayat from "./pages/Riwayat";
 import Login from "./pages/Login";
 import * as api from "./services/api";
+import { duration } from "@mui/material";
+import AiAssistant from "./components/AiAssistant";
 
 export default function App() {
-  // Ambil data sesi dari localStorage sebagai nilai awal state
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => localStorage.getItem("isLoggedIn") === "true",
   );
@@ -29,7 +36,6 @@ export default function App() {
     () => localStorage.getItem("userName") || "",
   );
 
-  // Atur tab otomatis saat pertama kali dimuat berdasarkan peran
   const [activeTab, setActiveTab] = useState(() =>
     localStorage.getItem("userRole") === "admin" ? "dashboard" : "kasir",
   );
@@ -37,12 +43,28 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-
-  // State untuk mengontrol hamburger menu di layar mobile
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const fetchData = async () => {
-    setIsLoading(true);
+  // --- TAMBAHAN: STATE UNTUK DARK MODE ---
+  const [isDarkMode, setIsDarkMode] = useState(
+    () => localStorage.getItem("theme") === "dark",
+  );
+
+  // --- TAMBAHAN: EFEK UNTUK MENERAPKAN CLASS KE HTML ---
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isDarkMode) {
+      html.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+    } else {
+      html.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+  }, [isDarkMode]);
+
+  const fetchData = async (isSilent = false) => {
+    if (!isSilent) setIsLoading(true);
     try {
       const [prodData, transData] = await Promise.all([
         api.getProducts(),
@@ -53,15 +75,21 @@ export default function App() {
     } catch (error) {
       console.error("Gagal sinkronisasi data:", error);
     } finally {
-      setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    if (isLoggedIn) {
-      fetchData();
-    }
+    if (isLoggedIn) fetchData();
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    AOS.init({
+      duration: 1000,
+      once: true,
+      offset: 50,
+    });
+  }, []);
 
   const handleLogin = (role, name) => {
     setUserRole(role);
@@ -71,7 +99,6 @@ export default function App() {
     const initialTab = role === "admin" ? "dashboard" : "kasir";
     setActiveTab(initialTab);
 
-    // Simpan data login ke memori browser
     localStorage.setItem("isLoggedIn", "true");
     localStorage.setItem("userRole", role);
     localStorage.setItem("userName", name);
@@ -84,13 +111,11 @@ export default function App() {
     setProducts([]);
     setTransactions([]);
 
-    // Hapus data login dari memori browser saat keluar
     localStorage.removeItem("isLoggedIn");
     localStorage.removeItem("userRole");
     localStorage.removeItem("userName");
   };
 
-  // Fungsi khusus untuk berpindah tab sekaligus menutup menu di HP
   const handleNavigation = (tab) => {
     setActiveTab(tab);
     setIsMobileMenuOpen(false);
@@ -100,23 +125,33 @@ export default function App() {
     return <Login onLoginSuccess={handleLogin} />;
   }
 
+
   return (
-    <div className="h-screen overflow-hidden bg-gray-50 flex flex-col md:flex-row font-helvetica text-gray-800">
-      {/* Header Mobile (Hanya tampil di layar kecil) */}
-      <div className="md:hidden flex items-center justify-between bg-slate-900 text-white p-4 shadow-md z-20 shrink-0">
+    // TAMBAHAN: dark:bg-slate-950 dark:text-gray-100 pada container utama
+    <div className="h-screen overflow-hidden bg-gray-50 dark:bg-slate-950 flex flex-col md:flex-row font-helvetica text-gray-800 dark:text-gray-100 transition-colors duration-300">
+      {/* Header Mobile */}
+      <div className="md:hidden flex items-center justify-between bg-slate-900 dark:bg-black text-white p-4 shadow-md z-20 shrink-0 transition-colors duration-300">
         <div className="flex items-center gap-2">
           <Package className="text-blue-400" size={24} />
           <h1 className="text-lg font-bold tracking-wider">CELL STOK</h1>
         </div>
-        <button
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-1 text-slate-300 hover:text-white transition-colors"
-        >
-          {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
-        </button>
+        <div className="flex items-center gap-4">
+          {/* Tombol Toggle Tema Mobile */}
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="p-1 text-slate-300 hover:text-yellow-400 transition-colors"
+          >
+            {isDarkMode ? <Sun size={24} /> : <Moon size={24} />}
+          </button>
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="p-1 text-slate-300 hover:text-white transition-colors"
+          >
+            {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
+          </button>
+        </div>
       </div>
 
-      {/* Area Gelap Latar Belakang (Overlay) saat menu terbuka di HP */}
       {isMobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-30 md:hidden"
@@ -124,25 +159,35 @@ export default function App() {
         />
       )}
 
-      {/* Sidebar Navigasi (Hamburger di HP, Permanen di Laptop) */}
+      {/* Sidebar Navigasi */}
       <aside
         className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-white shadow-2xl flex flex-col 
+        fixed inset-y-0 left-0 z-9999999 md:z-10 w-64 bg-slate-900 dark:bg-black text-white shadow-2xl flex flex-col 
         transform transition-transform duration-300 ease-in-out
-        md:relative md:translate-x-0 md:shadow-xl
+        md:relative md:translate-x-0 md:shadow-xl  border-transparent dark:border-slate-800
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
       `}
       >
-        <div className="p-6 hidden md:block">
-          <h2 className="text-xl font-bold tracking-wider flex items-center">
-            <Package className="mr-3 text-blue-400" /> CELL STOK
-          </h2>
-          <p className="text-slate-400 text-[10px] uppercase tracking-widest mt-1 font-semibold">
-            Halo, {userName} ({userRole})
-          </p>
+        <div className="p-6 hidden md:flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold tracking-wider flex items-center">
+              <Package className="mr-3 text-blue-400" /> CELL STOK
+            </h2>
+            <p className="text-slate-400 text-[10px] uppercase tracking-widest mt-1 font-semibold">
+              Halo, {userName} ({userRole})
+            </p>
+          </div>
+          {/* Tombol Toggle Tema Desktop */}
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 hover:text-yellow-400 transition-colors"
+            title={isDarkMode ? "Ganti Tema Terang" : "Ganti Tema Gelap"}
+          >
+            {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </div>
 
-        {/* Profil pengguna untuk versi mobile */}
+        {/* Profil pengguna mobile */}
         <div className="p-6 md:hidden border-b border-slate-800 mb-2">
           <p className="text-slate-400 text-[10px] uppercase tracking-widest font-bold">
             Masuk Sebagai:
@@ -151,53 +196,131 @@ export default function App() {
           <p className="text-sm text-blue-400 capitalize">{userRole}</p>
         </div>
 
-        <nav className="flex-1 px-4 space-y-2 mt-4 md:mt-0">
+        <nav className="flex-1 pl-4 space-y-2 md:space-y-4 mt-4 md:mt-0">
           {userRole === "admin" && (
             <button
               onClick={() => handleNavigation("dashboard")}
-              className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
+              className={`group relative w-full flex items-center cursor-pointer px-4 py-3 transition-colors duration-300 ${
                 activeTab === "dashboard"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-400 hover:bg-slate-800"
+                  ? "text-darkMode dark:text-fontDark"
+                  : "text-slate-400"
               }`}
             >
-              <LayoutDashboard size={20} className="mr-3" /> Dashboard
+              {/* --- EFEK HOVER --- */}
+              {activeTab !== "dashboard" && (
+                <div className="absolute inset-y-1 left-2 right-6 rounded-full opacity-0 group-hover:opacity-100 bg-slate-800/20 dark:bg-slate-700/40 transition-opacity duration-300" />
+              )}
+
+              {/* --- EFEK AKTIF --- */}
+              {activeTab === "dashboard" && (
+                <motion.div
+                  layoutId="active-sidebar-tab"
+                  className="absolute inset-0 bg-slate-50 dark:bg-dashboardDark rounded-l-full nav-active-curve"
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+
+              {/* PERUBAHAN: Font Size Dinamis dengan Transisi */}
+              <span
+                className={`relative z-10 flex items-center transition-all duration-300 ${
+                  activeTab === "dashboard" ? "text-[18px]" : "text-[14px]"
+                }`}
+              >
+                <LayoutDashboard size={20} className="mr-3" /> Dashboard
+              </span>
             </button>
           )}
 
           <button
             onClick={() => handleNavigation("kasir")}
-            className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
+            className={`group relative w-full flex items-center cursor-pointer px-4 py-3 transition-colors duration-300 ${
               activeTab === "kasir"
-                ? "bg-blue-600 text-white"
-                : "text-slate-400 hover:bg-slate-800"
+                ? "text-darkMode dark:text-fontDark"
+                : "text-slate-400"
             }`}
           >
-            <ShoppingCart size={20} className="mr-3" /> Kasir Penjualan
+            {activeTab !== "kasir" && (
+              <div className="absolute inset-y-1 left-2 right-6 rounded-full opacity-0 group-hover:opacity-100 bg-slate-800/20 dark:bg-slate-700/40 transition-opacity duration-300" />
+            )}
+
+            {activeTab === "kasir" && (
+              <motion.div
+                layoutId="active-sidebar-tab"
+                className="absolute inset-0 bg-slate-50 dark:bg-dashboardDark rounded-l-full nav-active-curve"
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              />
+            )}
+
+            {/* PERUBAHAN: Font Size Dinamis dengan Transisi */}
+            <span
+              className={`relative z-10 flex items-center transition-all duration-300 ${
+                activeTab === "kasir" ? "text-[18px]" : "text-[14px]"
+              }`}
+            >
+              <ShoppingCart size={20} className="mr-3" /> Kasir Penjualan
+            </span>
           </button>
 
           {userRole === "admin" && (
             <>
               <button
                 onClick={() => handleNavigation("riwayat")}
-                className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
+                className={`group relative w-full flex items-center cursor-pointer px-4 py-3 transition-colors duration-300 ${
                   activeTab === "riwayat"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-400 hover:bg-slate-800"
+                    ? "text-darkMode dark:text-fontDark"
+                    : "text-slate-400"
                 }`}
               >
-                <Receipt size={20} className="mr-3" /> Riwayat Transaksi
+                {activeTab !== "riwayat" && (
+                  <div className="absolute inset-y-1 left-2 right-6 rounded-full opacity-0 group-hover:opacity-100 bg-slate-800/20 dark:bg-slate-700/40 transition-opacity duration-300" />
+                )}
+
+                {activeTab === "riwayat" && (
+                  <motion.div
+                    layoutId="active-sidebar-tab"
+                    className="absolute inset-0 bg-slate-50 dark:bg-dashboardDark rounded-l-full nav-active-curve"
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  />
+                )}
+
+                {/* PERUBAHAN: Font Size Dinamis dengan Transisi */}
+                <span
+                  className={`relative z-10 flex items-center transition-all duration-300 ${
+                    activeTab === "riwayat" ? "text-[18px]" : "text-[14px]"
+                  }`}
+                >
+                  <Receipt size={20} className="mr-3" /> Riwayat Transaksi
+                </span>
               </button>
 
               <button
                 onClick={() => handleNavigation("products")}
-                className={`w-full flex items-center px-4 py-3 rounded-xl transition-all ${
+                className={`group relative w-full flex items-center cursor-pointer px-4 py-3 transition-colors duration-300 ${
                   activeTab === "products"
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-400 hover:bg-slate-800"
+                    ? "text-darkMode dark:text-fontDark"
+                    : "text-slate-400"
                 }`}
               >
-                <Database size={20} className="mr-3" /> Data Stok Produk
+                {activeTab !== "products" && (
+                  <div className="absolute inset-y-1 left-2 right-6 rounded-full bg-slate-800/20 dark:bg-black  dark:group-hover:bg-dashboardDark transition-colors duration-300" />
+                )}
+
+                {activeTab === "products" && (
+                  <motion.div
+                    layoutId="active-sidebar-tab"
+                    className="absolute inset-0 bg-slate-50 dark:bg-dashboardDark rounded-l-full nav-active-curve"
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  />
+                )}
+
+                {/* PERUBAHAN: Font Size Dinamis dengan Transisi */}
+                <span
+                  className={`relative z-10 flex items-center transition-all duration-300 ${
+                    activeTab === "products" ? "text-[18px]" : "text-[14px]"
+                  }`}
+                >
+                  <Database size={20} className="mr-3" /> Data Stok Produk
+                </span>
               </button>
             </>
           )}
@@ -205,7 +328,7 @@ export default function App() {
 
         <div className="p-4 mt-auto">
           <button
-            onClick={handleLogout}
+            onClick={() => setIsLogoutModalOpen(true)}
             className="w-full flex items-center justify-center px-4 py-3 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white rounded-xl transition-all mb-4"
           >
             <LogOut size={18} className="mr-2" /> Keluar
@@ -230,29 +353,65 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Konten Utama */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto bg-gray-50 flex flex-col relative z-10">
+      {/* Konten Utama - Tambahkan dark:bg-slate-900 */}
+      <main className="flex-1 z-999 p-4 md:p-6 overflow-y-auto bg-gray-50 dark:bg-dashboardDark flex flex-col relative z-10 transition-colors duration-300">
         {isLoading ? (
-          <div className="h-full flex flex-col items-center justify-center gap-3">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent shadow-sm"></div>
-            <p className="text-slate-500 font-medium animate-pulse">
-              Menyingkronkan Data...
-            </p>
-          </div>
-        ) : activeTab === "dashboard" && userRole === "admin" ? (
-          <Dashboard products={products} transactions={transactions} />
-        ) : activeTab === "kasir" ? (
-          <Kasir products={products} fetchProducts={fetchData} />
-        ) : activeTab === "riwayat" && userRole === "admin" ? (
-          <Riwayat transactions={transactions} fetchData={fetchData} />
-        ) : activeTab === "products" && userRole === "admin" ? (
-          <Products
-            products={products}
-            fetchProducts={fetchData}
-            setProducts={setProducts}
-          />
-        ) : null}
+          <>
+            {activeTab === "kasir" && (
+              <Kasir
+                products={products}
+                fetchProducts={fetchData}
+                isLoading={true}
+              />
+            )}
+            {activeTab === "dashboard" && <DashboardSkeleton />}
+            {activeTab === "products" && <TableSkeleton />}
+            {activeTab === "riwayat" && <TableSkeleton />}
+          </>
+        ) : (
+          <>
+            {activeTab === "kasir" && (
+              <Kasir
+                products={products}
+                fetchProducts={fetchData}
+                isLoading={false}
+              />
+            )}
+            {activeTab === "dashboard" && userRole === "admin" && (
+              <Dashboard products={products} transactions={transactions} />
+            )}
+            {activeTab === "riwayat" && userRole === "admin" && (
+              <Riwayat
+                transactions={transactions}
+                setTransactions={setTransactions}
+                fetchData={fetchData}
+              />
+            )}
+            {activeTab === "products" && userRole === "admin" && (
+              <Products
+                products={products}
+                fetchProducts={fetchData}
+                setProducts={setProducts}
+              />
+            )}
+          </>
+        )}
       </main>
+
+      <AiAssistant />
+
+      <ConfirmModal
+        open={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={() => {
+          setIsLogoutModalOpen(false);
+          handleLogout();
+        }}
+        title="Keluar dari Aplikasi?"
+        message="Anda harus masuk kembali menggunakan username dan password untuk mengakses sistem kasir."
+        confirmText="Ya, Keluar"
+        color="danger"
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 export const API_URL =
-  "https://script.google.com/macros/s/AKfycbyHLWsqu8mguD6cMg2-ZTqEMAxp6V6f285g7Yj1mzqmlWnWGnvvet60I_ZObbjViNoQfQ/exec";
+  "https://script.google.com/macros/s/AKfycbxHQ_T4DJulSvfZ1lifki19J_0AZvYhtyj2zydNlJXcG3Xw2S7YUPPatXA9AmDNGSrqyw/exec";
 
 export const getProducts = async () => {
   try {
