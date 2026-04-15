@@ -137,7 +137,7 @@ export default function Login({ onLoginSuccess }) {
           </Swiper>
         </div>
 
-        <div className="w-full md:w-1/2 flex items-center justify-center px-6 md:p-12 min-h-[calc(100vh-18rem)] md:min-h-screen relative">
+        <div className="w-full md:w-1/2 flex items-center justify-center px-6 md:p-12 min-h-[calc(100vh-18rem)] pb-4 md:min-h-screen relative">
           <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
           <div className="w-full bg-white rounded-3xl h-full shadow-2xl p-6 md:p-10 relative z-10 border border-slate-100">
@@ -154,7 +154,7 @@ export default function Login({ onLoginSuccess }) {
             </div>
 
             {/* Area Joy UI Linear Progress */}
-            <div className="h-1 mb-6">
+            <div className="h-1 mb-2">
               {loading && <LinearProgress color="primary" thickness={3} />}
             </div>
 
